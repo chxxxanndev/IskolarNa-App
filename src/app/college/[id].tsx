@@ -7,13 +7,17 @@ import { CollegePrograms } from '@/components/college-programs';
 import { Button, card, EmptyState, Tag } from '@/components/list-ui';
 import { useAppState } from '@/context/app-state';
 import { useNavScroll } from '@/context/nav-visibility';
+import { DeadlineTag } from '@/components/deadline-tag';
 import { useCatalog } from '@/hooks/use-catalog';
+import { useToday } from '@/hooks/use-today';
+import { sortByDeadline, isScholarshipOpen } from '@/lib/deadline';
 
 export default function CollegeDetail() {
   const nav = useNavScroll();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { savedColleges, toggleCollege } = useAppState();
   const catalog = useCatalog();
+  const today = useToday();
   const college = catalog.colleges.find((c) => c.id === id);
 
   if (!college) {
@@ -21,7 +25,8 @@ export default function CollegeDetail() {
   }
 
   const saved = savedColleges.includes(college.id);
-  const scholarships = [...catalog.scholarships].sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 2);
+  // Scholarships still open for applications, closing soonest first.
+  const scholarships = sortByDeadline(catalog.scholarships.filter((s) => isScholarshipOpen(s, today)), today).slice(0, 2);
 
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: '#F8FAFF' }}>
@@ -72,7 +77,7 @@ export default function CollegeDetail() {
             variant="secondary"
             icon="git-compare-outline"
             label="Compare"
-            onPress={() => router.push({ pathname: '/compare', params: { ids: college.id } })}
+            onPress={() => router.push({ pathname: '/compare', params: { mode: 'colleges', ids: college.id } })}
           />
         </View>
 
@@ -85,6 +90,9 @@ export default function CollegeDetail() {
 
         <View style={card}>
           <Text style={{ fontSize: 15, fontWeight: '700', color: '#0F172A', marginBottom: 4 }}>Scholarships to explore</Text>
+          {scholarships.length === 0 && (
+            <Text style={{ fontSize: 13, color: '#64748B', marginTop: 6 }}>No scholarships are open for applications right now.</Text>
+          )}
           {scholarships.map((s, i) => (
             <TouchableOpacity
               key={s.id}
@@ -103,7 +111,7 @@ export default function CollegeDetail() {
                 <Text style={{ fontSize: 14, fontWeight: '600', color: '#0F172A' }}>{s.name}</Text>
                 <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>{s.grantor}</Text>
               </View>
-              <Tag label={`${s.daysLeft}d left`} tone={s.daysLeft <= 7 ? 'red' : 'blue'} />
+              <DeadlineTag deadline={s.deadline} />
             </TouchableOpacity>
           ))}
         </View>

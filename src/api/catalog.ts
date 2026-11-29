@@ -66,8 +66,10 @@ export async function deleteCourse(id: string): Promise<ApiResult<null>> {
 // are turned back into a list of course names so the screens keep reading `college.programs`.
 // ---------------------------------------------------------------------------------------------
 const COLLEGE_BASE = "id, name, short, city, type, tuition, about, image_url";
-const COLLEGE_COLUMNS = `${COLLEGE_BASE}, college_units(id, name, short), college_programs(unit_id, courses(name))`;
-// Used when the college_units table has not been created yet (supabase/college-units.sql).
+// Newest first. Each shape is tried in turn so the app keeps working before the optional SQL files
+// (supabase/college-units.sql, supabase/program-tuition.sql) have been run.
+const COLLEGE_COLUMNS = `${COLLEGE_BASE}, college_units(id, name, short), college_programs(unit_id, tuition, courses(name))`;
+const COLLEGE_COLUMNS_UNITS = `${COLLEGE_BASE}, college_units(id, name, short), college_programs(unit_id, courses(name))`;
 const COLLEGE_COLUMNS_LEGACY = `${COLLEGE_BASE}, college_programs(courses(name))`;
 
 type CollegeRow = {
@@ -80,7 +82,9 @@ type CollegeRow = {
   about: string | null;
   image_url: string | null;
   college_units?: { id: string; name: string; short: string | null }[] | null;
-  college_programs: { unit_id?: string | null; courses: { name: string } | null }[] | null;
+  college_programs:
+    | { unit_id?: string | null; tuition?: number | null; courses: { name: string } | null }[]
+    | null;
 };
 
 function toCollege(row: CollegeRow): College {
@@ -90,6 +94,11 @@ function toCollege(row: CollegeRow): College {
     .map(nameOf)
     .filter((name): name is string => !!name)
     .sort();
+  const programTuition: Record<string, number> = {};
+  for (const link of links) {
+    const name = nameOf(link);
+    if (name && typeof link.tuition === "number") programTuition[name] = link.tuition;
+  }
   const units: CollegeUnit[] = (row.college_units ?? [])
     .map((u) => ({
       id: u.id,
@@ -109,6 +118,7 @@ function toCollege(row: CollegeRow): College {
     city: row.city ?? "",
     type: row.type === "Private" ? "Private" : "Public",
     tuition: row.tuition,
+    programTuition,
     about: row.about ?? "",
     programs,
     units,
@@ -164,6 +174,7 @@ async function selectColleges(id?: string): Promise<ApiResult<CollegeRow[]>> {
     return (id ? base.eq("id", id) : base).order("name");
   };
   let res = await run(COLLEGE_COLUMNS);
+  if (res.error) res = await run(COLLEGE_COLUMNS_UNITS);
   if (res.error) res = await run(COLLEGE_COLUMNS_LEGACY);
   if (res.error) return { data: null, error: friendlyError(res.error.message) };
   return { data: res.data as unknown as CollegeRow[], error: null };
@@ -248,6 +259,36 @@ export async function saveCollegeUnit(collegeId: string, unit: CollegeUnit): Pro
   return { data: null, error: null };
 }
 
+/**
+ * Sets (or clears, with null) the tuition per semester of one program at one school. Programs without
+ * their own rate fall back to the school's usual tuition. Needs supabase/program-tuition.sql.
+ */
+export async function saveProgramTuition(
+  collegeId: string,
+  courseName: string,
+  tuition: number | null,
+): Promise<ApiResult<null>> {
+  const course = await supabase.from("courses").select("id").eq("name", courseName).limit(1).maybeSingle();
+  if (course.error) return { data: null, error: friendlyError(course.error.message) };
+  if (!course.data) return { data: null, error: `The course "${courseName}" no longer exists.` };
+
+  const updated = await supabase
+    .from("college_programs")
+    .update({ tuition })
+    .eq("college_id", collegeId)
+    .eq("course_id", (course.data as { id: string }).id)
+    .select("course_id");
+  if (updated.error) {
+    return /tuition/i.test(updated.error.message)
+      ? { data: null, error: "Per-program tuition is not set up yet. Run supabase/program-tuition.sql in the Supabase SQL Editor, then try again." }
+      : { data: null, error: friendlyError(updated.error.message) };
+  }
+  if (!updated.data || updated.data.length === 0) {
+    return { data: null, error: `This school does not offer "${courseName}" (or you do not have permission to change it).` };
+  }
+  return { data: null, error: null };
+}
+
 /** Removes an academic college. Its programs stay offered by the school, just not placed in any college. */
 export async function deleteCollegeUnit(id: string): Promise<ApiResult<null>> {
   const { error } = await supabase.from("college_units").delete().eq("id", id);
@@ -262,8 +303,8 @@ export async function deleteCollege(id: string): Promise<ApiResult<null>> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Scholarships. The database stores a `deadline` date; the screens read `daysLeft`, which is
-// worked out when the list loads. The courses a scholarship covers live in `scholarship_courses`
+// Scholarships. The database stores the admin's closing `deadline`; the screens work out open / closing
+// soon / closed from it every time they draw (see lib/deadline.ts). The courses a scholarship covers live in `scholarship_courses`
 // (no rows = open to any course).
 // ---------------------------------------------------------------------------------------------
 const SCHOLARSHIP_COLUMNS =
@@ -284,15 +325,6 @@ type ScholarshipRow = {
   scholarship_courses: { courses: { name: string } | null }[] | null;
 };
 
-/** Whole days from today until the deadline (yyyy-mm-dd). 0 once it has passed; 365 if none is set. */
-function daysUntil(deadline: string | null): number {
-  if (!deadline) return 365;
-  const [y, m, d] = deadline.split("-").map(Number);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.max(0, Math.round((new Date(y, m - 1, d).getTime() - today.getTime()) / 86400000));
-}
-
 function toScholarship(row: ScholarshipRow): Scholarship {
   const courses = (row.scholarship_courses ?? [])
     .map((link) => link.courses?.name)
@@ -305,7 +337,6 @@ function toScholarship(row: ScholarshipRow): Scholarship {
     level: row.level === "Local" ? "Local" : "National",
     benefit: row.benefit ?? "",
     deadline: row.deadline,
-    daysLeft: daysUntil(row.deadline),
     applyUrl: row.apply_url ?? "",
     imageUrl: row.image_url ?? "",
     about: row.about ?? "",

@@ -5,7 +5,7 @@ import { Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'reac
 
 import { Button, EmptyState, ProgressBar, Tag } from '@/components/list-ui';
 import { useAppState } from '@/context/app-state';
-import type { College } from '@/data/colleges';
+import { formatTuition, tuitionFor, type College } from '@/data/colleges';
 import { RIASEC_META, type RiasecCode } from '@/data/riasec';
 import { useCatalog } from '@/hooks/use-catalog';
 import { courseFit } from '@/lib/match';
@@ -238,6 +238,18 @@ function ProgramSheet({
               </Text>
             ) : (
               <>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0' }}>
+                  <Ionicons name="cash-outline" size={22} color="#15803D" />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 12, color: '#166534' }}>
+                      Tuition per semester{tuitionFor(college, course.name).programSpecific ? '' : ' (school’s usual rate)'}
+                    </Text>
+                    <Text style={{ fontSize: 18, fontWeight: '800', color: '#14532D', marginTop: 1 }}>
+                      {formatTuition(tuitionFor(college, course.name).amount)}
+                    </Text>
+                  </View>
+                </View>
+
                 <View>
                   <Text style={{ fontSize: 15, fontWeight: '700', color: INK, marginBottom: 6 }}>Overview</Text>
                   <Text style={{ fontSize: 14, color: '#334155', lineHeight: 22 }}>
@@ -293,6 +305,16 @@ function ProgramSheet({
                     />
                   </View>
                 )}
+
+                <Button
+                  label="Compare schools for this program"
+                  icon="git-compare-outline"
+                  variant="secondary"
+                  onPress={() => {
+                    onClose();
+                    router.push({ pathname: '/compare', params: { mode: 'colleges', course: course.id, ids: college.id } });
+                  }}
+                />
 
                 {course.careers.length > 0 && (
                   <View>

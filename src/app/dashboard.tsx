@@ -4,11 +4,14 @@ import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FloatingChatbot } from "@/components/floating-chatbot";
-import { MatchPrompt, ProgressBar, Tag, card } from "@/components/list-ui";
+import { MatchPrompt, ProgressBar, card } from "@/components/list-ui";
 import { Avatar } from "@/components/ui/avatar";
 import { useAppState } from "@/context/app-state";
 import { useNavScroll } from "@/context/nav-visibility";
+import { DeadlineTag } from "@/components/deadline-tag";
 import { useCatalog } from "@/hooks/use-catalog";
+import { useToday } from "@/hooks/use-today";
+import { isScholarshipOpen, sortByDeadline } from "@/lib/deadline";
 import { topCodes } from "@/data/riasec";
 
 const ACTIONS = [
@@ -52,9 +55,12 @@ export default function Dashboard() {
     useAppState();
   const { colleges, scholarships, error: catalogError, reload } = useCatalog();
   const savedCount = savedColleges.length + savedScholarships.length;
-  const closingSoon = [...scholarships]
-    .sort((a, b) => a.daysLeft - b.daysLeft)
-    .slice(0, 3);
+  const today = useToday();
+  // Only scholarships that are still open, closing soonest first.
+  const closingSoon = sortByDeadline(
+    scholarships.filter((s) => isScholarshipOpen(s, today)),
+    today,
+  ).slice(0, 3);
 
   return (
     <SafeAreaView
@@ -330,6 +336,11 @@ export default function Dashboard() {
           onSeeAll={() => router.push("/scholarships")}
         />
         <View style={{ ...card, paddingVertical: 6, marginBottom: 26 }}>
+          {closingSoon.length === 0 && (
+            <Text style={{ fontSize: 13, color: "#64748B", paddingVertical: 14 }}>
+              No scholarships are open for applications right now.
+            </Text>
+          )}
           {closingSoon.map((s, i) => (
             <TouchableOpacity
               key={s.id}
@@ -353,10 +364,7 @@ export default function Dashboard() {
                   {s.grantor}
                 </Text>
               </View>
-              <Tag
-                label={`${s.daysLeft}d left`}
-                tone={s.daysLeft <= 7 ? "red" : "blue"}
-              />
+              <DeadlineTag deadline={s.deadline} />
             </TouchableOpacity>
           ))}
         </View>

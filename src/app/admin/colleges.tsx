@@ -20,7 +20,12 @@ export default function AdminColleges() {
           { key: 'short', label: 'Short name', kind: 'text' },
           { key: 'city', label: 'City', kind: 'text' },
           { key: 'type', label: 'Type', kind: 'select', options: ['Public', 'Private'] },
-          { key: 'tuition', label: 'Tuition per semester (₱, 0 = free)', kind: 'number' },
+          {
+            key: 'tuition',
+            label: 'Usual tuition per semester (₱, 0 = free)',
+            kind: 'number',
+            hint: 'Used for programs that have no tuition of their own. Set each program’s tuition under “Academic colleges & programs”.',
+          },
           { key: 'about', label: 'About', kind: 'multiline' },
         ]}
         summary={(c) => {
@@ -29,7 +34,7 @@ export default function AdminColleges() {
           return {
             title: x.name,
             sub: `${x.short} · ${x.city} · ${x.type}`,
-            tags: [`Tuition: ${formatTuition(x.tuition)}`, `${x.programs.length} programs`, ...units],
+            tags: [`Usual tuition: ${formatTuition(x.tuition)}`, `${Object.keys(x.programTuition).length} program rates`, `${x.programs.length} programs`, ...units],
           };
         }}
         searchText={(c) => {

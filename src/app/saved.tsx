@@ -5,9 +5,12 @@ import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useNavScroll } from '@/context/nav-visibility';
-import { EmptyState, FilterChips, SaveButton, Tag, card } from '@/components/list-ui';
+import { EmptyState, FilterChips, SaveButton, card } from '@/components/list-ui';
 import { useAppState } from '@/context/app-state';
+import { DeadlineTag } from '@/components/deadline-tag';
 import { useCatalog } from '@/hooks/use-catalog';
+import { useToday } from '@/hooks/use-today';
+import { sortByDeadline } from '@/lib/deadline';
 
 const TABS = ['Colleges', 'Scholarships'] as const;
 type Tab = (typeof TABS)[number];
@@ -18,8 +21,10 @@ export default function Saved() {
   const { savedColleges, savedScholarships, toggleCollege, toggleScholarship } = useAppState();
 
   const catalog = useCatalog();
+  const today = useToday();
   const colleges = catalog.colleges.filter((c) => savedColleges.includes(c.id));
-  const scholarships = catalog.scholarships.filter((s) => savedScholarships.includes(s.id)).sort((a, b) => a.daysLeft - b.daysLeft);
+  const scholarships = catalog.scholarships.filter((s) => savedScholarships.includes(s.id));
+  const sortedScholarships = sortByDeadline(scholarships, today);
 
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: '#F8FAFF' }}>
@@ -66,7 +71,7 @@ export default function Saved() {
           (scholarships.length === 0 ? (
             <EmptyState title="No saved scholarships" message="Tap the bookmark on a scholarship to keep it here." />
           ) : (
-            scholarships.map((s) => (
+            sortedScholarships.map((s) => (
               <TouchableOpacity
                 key={s.id}
                 activeOpacity={0.9}
@@ -88,7 +93,7 @@ export default function Saved() {
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 14, fontWeight: '700', color: '#0F172A' }}>{s.name}</Text>
                   <View style={{ flexDirection: 'row', marginTop: 6 }}>
-                    <Tag label={`${s.daysLeft}d left`} tone={s.daysLeft <= 7 ? 'red' : 'blue'} />
+                    <DeadlineTag deadline={s.deadline} />
                   </View>
                 </View>
                 <SaveButton saved onPress={() => toggleScholarship(s.id)} />

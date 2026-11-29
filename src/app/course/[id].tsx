@@ -3,12 +3,16 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { card, EmptyState, ProgressBar, Tag } from '@/components/list-ui';
+import { Button, card, EmptyState, ProgressBar, Tag } from '@/components/list-ui';
 import { useAppState } from '@/context/app-state';
 import { useNavScroll } from '@/context/nav-visibility';
+import { formatTuition, tuitionFor } from '@/data/colleges';
 import { collegesOffering } from '@/data/courses';
 import { RIASEC_META } from '@/data/riasec';
+import { DeadlineTag } from '@/components/deadline-tag';
 import { useCatalog } from '@/hooks/use-catalog';
+import { useToday } from '@/hooks/use-today';
+import { isScholarshipOpen } from '@/lib/deadline';
 import { courseFit } from '@/lib/match';
 
 export default function CourseDetail() {
@@ -16,6 +20,7 @@ export default function CourseDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile, hasMatched } = useAppState();
   const catalog = useCatalog();
+  const today = useToday();
   const course = catalog.courses.find((c) => c.id === id);
 
   if (!course) {
@@ -24,7 +29,7 @@ export default function CourseDetail() {
 
   const colleges = collegesOffering(course);
   // Scholarships that are still open and either name this course or are open to any course.
-  const open = catalog.scholarships.filter((s) => !s.deadline || s.daysLeft > 0);
+  const open = catalog.scholarships.filter((s) => isScholarshipOpen(s, today));
   const specific = open.filter((s) => (s.courses ?? []).includes(course.name));
   const general = open.filter((s) => (s.courses ?? []).length === 0);
   const scholarships = [...specific, ...general].slice(0, 4);
@@ -57,6 +62,24 @@ export default function CourseDetail() {
               </View>
             </View>
           )}
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <Button
+            flex
+            variant="secondary"
+            icon="school-outline"
+            label="Compare schools"
+            disabled={colleges.length < 2}
+            onPress={() => router.push({ pathname: '/compare', params: { mode: 'colleges', course: course.id } })}
+          />
+          <Button
+            flex
+            variant="secondary"
+            icon="git-compare-outline"
+            label="Compare courses"
+            onPress={() => router.push({ pathname: '/compare', params: { mode: 'courses', courses: course.id } })}
+          />
         </View>
 
         {!!course.about && (
@@ -101,6 +124,12 @@ export default function CourseDetail() {
                     {[c.city, c.type].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
+                <View style={{ alignItems: 'flex-end', marginRight: 8 }}>
+                  <Text style={{ fontSize: 14, fontWeight: '800', color: '#1E3A8A' }}>
+                    {formatTuition(tuitionFor(c, course.name).amount)}
+                  </Text>
+                  <Text style={{ fontSize: 10, color: '#94A3B8' }}>per semester</Text>
+                </View>
                 <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
               </TouchableOpacity>
             ))
@@ -128,7 +157,7 @@ export default function CourseDetail() {
                   <Text style={{ fontSize: 14, fontWeight: '600', color: '#0F172A' }}>{s.name}</Text>
                   <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>{s.grantor}</Text>
                 </View>
-                {!!s.deadline && <Tag label={`${s.daysLeft}d left`} tone={s.daysLeft <= 7 ? 'red' : 'blue'} />}
+                {!!s.deadline && <DeadlineTag deadline={s.deadline} />}
               </TouchableOpacity>
             ))}
           </View>

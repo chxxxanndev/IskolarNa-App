@@ -4,33 +4,42 @@ import { useMemo, useState } from 'react';
 import { FlatList, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DeadlineTag } from '@/components/deadline-tag';
 import { EmptyState, FilterChips, SaveButton, SearchBar, Tag, card } from '@/components/list-ui';
 import { PhotoTile } from '@/components/ui/photo-tile';
 import { useAppState } from '@/context/app-state';
 import { useNavScroll } from '@/context/nav-visibility';
 import { type Scholarship } from '@/data/scholarships';
 import { useCatalog } from '@/hooks/use-catalog';
+import { useToday } from '@/hooks/use-today';
+import { CLOSING_SOON_DAYS, deadlineInfo, sortByDeadline } from '@/lib/deadline';
 
-const FILTERS = ['All', 'Closing soon', 'National', 'Local', 'Saved'] as const;
+const FILTERS = ['All', 'Open', 'Closing soon', 'Closed', 'National', 'Local', 'Saved'] as const;
 type Filter = (typeof FILTERS)[number];
-
-const URGENT_DAYS = 7;
-const CLOSING_SOON_DAYS = 14;
 
 export default function Scholarships() {
   const nav = useNavScroll();
+  const today = useToday();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('All');
   const { savedScholarships, toggleScholarship } = useAppState();
   const { scholarships } = useCatalog();
 
+  const openCount = useMemo(
+    () => scholarships.filter((s) => deadlineInfo(s.deadline, today).isOpen).length,
+    [scholarships, today],
+  );
+
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return scholarships.filter((s) => {
+    const matching = scholarships.filter((s) => {
+      const info = deadlineInfo(s.deadline, today);
       if (filter === 'National' || filter === 'Local') {
         if (s.level !== filter) return false;
       }
-      if (filter === 'Closing soon' && s.daysLeft > CLOSING_SOON_DAYS) return false;
+      if (filter === 'Open' && !info.isOpen) return false;
+      if (filter === 'Closed' && info.isOpen) return false;
+      if (filter === 'Closing soon' && !(info.isOpen && info.daysLeft !== null && info.daysLeft <= CLOSING_SOON_DAYS)) return false;
       if (filter === 'Saved' && !savedScholarships.includes(s.id)) return false;
       if (!q) return true;
       return (
@@ -38,20 +47,29 @@ export default function Scholarships() {
         s.grantor.toLowerCase().includes(q) ||
         s.benefit.toLowerCase().includes(q)
       );
-    }).sort((a, b) => a.daysLeft - b.daysLeft);
-  }, [scholarships, query, filter, savedScholarships]);
+    });
+    return sortByDeadline(matching, today);
+  }, [scholarships, query, filter, savedScholarships, today]);
 
   const renderItem = ({ item }: { item: Scholarship }) => {
-    const urgent = item.daysLeft <= URGENT_DAYS;
+    const info = deadlineInfo(item.deadline, today);
     return (
       <TouchableOpacity
         activeOpacity={0.9}
         onPress={() => router.push(`/scholarship/${item.id}`)}
-        style={{ ...card, marginBottom: 14 }}
+        accessibilityRole="button"
+        accessibilityLabel={`${item.name}. ${info.isOpen ? info.long : 'Applications closed'}.`}
+        style={{ ...card, marginBottom: 14, opacity: info.isOpen ? 1 : 0.72 }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-          <PhotoTile uri={item.imageUrl} size={48} radius={14} backgroundColor="#EFF6FF" style={{ marginRight: 12 }}>
-            <Ionicons name="ribbon-outline" size={24} color="#2563EB" />
+          <PhotoTile
+            uri={item.imageUrl}
+            size={48}
+            radius={14}
+            backgroundColor={info.isOpen ? '#EFF6FF' : '#F1F5F9'}
+            style={{ marginRight: 12 }}
+          >
+            <Ionicons name="ribbon-outline" size={24} color={info.isOpen ? '#2563EB' : '#94A3B8'} />
           </PhotoTile>
 
           <View style={{ flex: 1, paddingRight: 8 }}>
@@ -65,12 +83,20 @@ export default function Scholarships() {
         <Text style={{ fontSize: 13, color: '#475569', lineHeight: 19, marginTop: 12 }}>{item.benefit}</Text>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14 }}>
-          <Tag label={`${item.daysLeft} days left`} tone={urgent ? 'red' : 'blue'} />
+          <DeadlineTag deadline={item.deadline} />
           <Tag label={item.level} tone="slate" />
           <View style={{ flex: 1 }} />
           <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
         </View>
 
+        {!!info.dateLabel && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
+            <Ionicons name="calendar-outline" size={14} color="#94A3B8" />
+            <Text style={{ fontSize: 12, color: '#64748B' }}>
+              {info.isOpen ? `Applications close ${info.dateLabel}` : `Applications closed ${info.dateLabel}`}
+            </Text>
+          </View>
+        )}
       </TouchableOpacity>
     );
   };
@@ -81,7 +107,8 @@ export default function Scholarships() {
         <SearchBar value={query} onChangeText={setQuery} placeholder="Search scholarship or grantor" />
         <FilterChips options={FILTERS} value={filter} onChange={setFilter} />
         <Text style={{ fontSize: 12, color: '#64748B' }}>
-          {results.length} {results.length === 1 ? 'scholarship' : 'scholarships'}, closest deadline first
+          {results.length} {results.length === 1 ? 'scholarship' : 'scholarships'} shown · {openCount} open for
+          applications · closing soonest first
         </Text>
       </View>
 
@@ -91,20 +118,23 @@ export default function Scholarships() {
         renderItem={renderItem}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: nav.bottomPad }} {...nav.scrollProps}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: nav.bottomPad }}
+        {...nav.scrollProps}
         ListEmptyComponent={
           <EmptyState
             title="No scholarships found"
             message={
               filter === 'Saved'
                 ? 'Tap the bookmark on a scholarship to save it here.'
-                : 'Try a different search or filter.'
+                : filter === 'Closed'
+                  ? 'No scholarship has closed yet.'
+                  : 'Try a different search or filter.'
             }
           />
         }
         ListFooterComponent={
           <Text style={{ textAlign: 'center', color: '#94A3B8', fontSize: 11, marginTop: 10 }}>
-            Confirm deadlines and requirements with the grantor.
+            Closing dates are set by the IskolarNa admin. Confirm requirements with the grantor.
           </Text>
         }
       />

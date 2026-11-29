@@ -7,10 +7,11 @@ export type Scholarship = {
   grantor: string;
   level: ScholarshipLevel;
   benefit: string;
-  /** Application deadline as yyyy-mm-dd (from the database). */
+  /**
+   * The closing date the admin set, as yyyy-mm-dd. Whether the scholarship is open, closing soon or
+   * closed is worked out from this date when a screen is drawn (see lib/deadline.ts).
+   */
   deadline?: string | null;
-  /** Worked out from `deadline` when the list loads. */
-  daysLeft: number;
   about: string;
   eligibility: string[];
   requirements: string[];

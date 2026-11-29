@@ -15,8 +15,10 @@ export type College = {
   short: string;
   city: string;
   type: CollegeType;
-  /** Estimated tuition per semester in pesos. 0 = free tuition. */
+  /** The school's usual tuition per semester in pesos (0 = free). Used for programs without their own rate. */
   tuition: number;
+  /** Tuition per semester set for a specific program, by course name. Only programs the admin priced appear here. */
+  programTuition: Record<string, number>;
   about: string;
   /** Every program the school offers (names), whether or not it is placed in an academic college. */
   programs: string[];
@@ -30,3 +32,9 @@ export type College = {
 export const COLLEGES: College[] = [];
 
 export const formatTuition = (n: number) => (n <= 0 ? 'Free' : `₱${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`);
+
+/** Tuition per semester for one program at a school: the program's own rate, else the school's usual tuition. */
+export function tuitionFor(college: College, program?: string): { amount: number; programSpecific: boolean } {
+  const own = program ? college.programTuition[program] : undefined;
+  return own !== undefined ? { amount: own, programSpecific: true } : { amount: college.tuition, programSpecific: false };
+}

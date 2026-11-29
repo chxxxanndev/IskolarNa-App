@@ -4,8 +4,10 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DateField } from '@/components/date-field';
 import { Button, EmptyState, SearchBar, Tag, card } from '@/components/list-ui';
 import { useNavScroll } from '@/context/nav-visibility';
+import { parseYmd } from '@/lib/deadline';
 import { pickImage, type PickedImage } from '@/lib/pick-image';
 
 /** Shared page shell for every admin screen: back button, title, scrollable body. */
@@ -60,7 +62,7 @@ export function AdminScreen({
 export type FieldDef = {
   key: string;
   label: string;
-  kind: 'text' | 'multiline' | 'number' | 'select' | 'multiselect' | 'list';
+  kind: 'text' | 'multiline' | 'number' | 'select' | 'multiselect' | 'list' | 'date';
   options?: readonly string[];
   hint?: string;
   optional?: boolean;
@@ -169,6 +171,8 @@ export function CrudScreen({
   const save = () => {
     const missing = fields.filter((f) => !f.optional && f.kind !== 'number' && (Array.isArray(values[f.key]) ? values[f.key].length === 0 : !String(values[f.key]).trim()));
     if (missing.length) return setError(`Please fill in: ${missing.map((m) => m.label).join(', ')}.`);
+    const badDate = fields.find((f) => f.kind === 'date' && (!f.optional || String(values[f.key]).trim()) && !parseYmd(String(values[f.key])));
+    if (badDate) return setError(`${badDate.label}: enter a real date as year-month-day, like 2026-12-31.`);
     const data = fromForm(values, fields);
     const id = editing === 'new' ? makeId(data) : (editing as Row).id;
     onSave({
@@ -308,6 +312,13 @@ export function CrudScreen({
                             return { ...v, [f.key]: cur.includes(o) ? cur.filter((x) => x !== o) : [...cur, o] };
                           })
                         }
+                      />
+                    )}
+                    {f.kind === 'date' && (
+                      <DateField
+                        value={String(values[f.key] ?? '')}
+                        onChange={(t) => setValues((v) => ({ ...v, [f.key]: t }))}
+                        hasError={!!error && !parseYmd(String(values[f.key] ?? ''))}
                       />
                     )}
                     {(f.kind === 'text' || f.kind === 'number') && (

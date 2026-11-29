@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 
 import { AdminScreen, CrudScreen } from '@/components/admin-ui';
 import { EmptyState, card } from '@/components/list-ui';
+import { ProgramTuitionEditor } from '@/components/program-tuition-editor';
 import type { CollegeUnit } from '@/data/colleges';
 import { useCatalog } from '@/hooks/use-catalog';
 
@@ -75,6 +76,8 @@ export default function AdminCollegeUnits() {
         onSave={(u) => upsertUnit(college.id, u as unknown as CollegeUnit)}
         onDelete={(unitId) => removeUnit(unitId)}
       />
+
+      <ProgramTuitionEditor college={college} />
     </AdminScreen>
   );
 }

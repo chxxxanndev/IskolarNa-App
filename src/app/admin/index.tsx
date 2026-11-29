@@ -3,10 +3,13 @@ import { router } from 'expo-router';
 import { Text, TouchableOpacity, View } from 'react-native';
 
 import { AdminScreen } from '@/components/admin-ui';
-import { ProgressBar, Tag, card } from '@/components/list-ui';
+import { ProgressBar, card } from '@/components/list-ui';
 import { useAppState } from '@/context/app-state';
 import { CODES, RIASEC_META } from '@/data/riasec';
+import { DeadlineTag } from '@/components/deadline-tag';
 import { useCatalog } from '@/hooks/use-catalog';
+import { useToday } from '@/hooks/use-today';
+import { deadlineInfo, sortByDeadline, URGENT_DAYS } from '@/lib/deadline';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -22,7 +25,14 @@ export default function AdminDashboard() {
   const { colleges, scholarships, courses, students } = useCatalog();
 
   const counts = [colleges.length, scholarships.length, courses.length, students.length];
-  const closingSoon = scholarships.filter((s) => s.daysLeft <= 7).sort((a, b) => a.daysLeft - b.daysLeft);
+  const today = useToday();
+  const closingSoon = sortByDeadline(
+    scholarships.filter((s) => {
+      const info = deadlineInfo(s.deadline, today);
+      return info.isOpen && info.daysLeft !== null && info.daysLeft <= URGENT_DAYS;
+    }),
+    today,
+  );
   const strands = Object.entries(
     students.reduce<Record<string, number>>((acc, s) => ({ ...acc, [s.strand || 'Other']: (acc[s.strand || 'Other'] ?? 0) + 1 }), {}),
   ).sort((a, b) => b[1] - a[1]);
@@ -73,7 +83,7 @@ export default function AdminDashboard() {
           closingSoon.map((s) => (
             <TouchableOpacity key={s.id} onPress={() => router.push('/admin/scholarships')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, fontWeight: '600', color: '#334155' }}>{s.name}</Text>
-              <Tag label={`${s.daysLeft}d left`} tone="red" />
+              <DeadlineTag deadline={s.deadline} />
             </TouchableOpacity>
           ))
         )}

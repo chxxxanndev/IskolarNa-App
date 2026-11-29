@@ -12,6 +12,7 @@ import {
   saveCollege,
   saveCollegeUnit,
   saveCourse,
+  saveProgramTuition,
   saveScholarship,
 } from '@/api/catalog';
 import { fetchStudents, saveStudent } from '@/api/students';
@@ -45,6 +46,8 @@ type Catalog = {
   /** Adds or edits an academic college (and the programs placed in it) of one school. */
   upsertUnit: (collegeId: string, unit: CollegeUnit) => Promise<void>;
   removeUnit: (unitId: string) => Promise<void>;
+  /** Sets the tuition per semester of one program at one school (null clears it). Returns true when saved. */
+  setProgramTuition: (collegeId: string, courseName: string, tuition: number | null) => Promise<boolean>;
   remove: (kind: CatalogKind, id: string) => Promise<void>;
 };
 
@@ -168,6 +171,15 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       const deleted = await deleteCollegeUnit(unitId);
       if (deleted.error !== null) return Alert.alert('Could not delete', deleted.error);
       await loadColleges();
+    },
+    setProgramTuition: async (collegeId, courseName, tuition) => {
+      const saved = await saveProgramTuition(collegeId, courseName, tuition);
+      if (saved.error !== null) {
+        Alert.alert('Could not save tuition', saved.error);
+        return false;
+      }
+      await loadColleges();
+      return true;
     },
     remove: async (kind, id) => {
       // Students sign up on their own; an admin can edit them but not delete their sign-in account.

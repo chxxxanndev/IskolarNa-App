@@ -96,11 +96,19 @@ export function FilterChips<T extends string>({
   );
 }
 
-export function Tag({ label, tone = 'blue' }: { label: string; tone?: 'blue' | 'red' | 'slate' }) {
+export function Tag({
+  label,
+  tone = 'blue',
+}: {
+  label: string;
+  tone?: 'blue' | 'red' | 'slate' | 'amber' | 'green';
+}) {
   const tones = {
     blue: { bg: '#EFF6FF', fg: '#2563EB' },
     red: { bg: '#FEE2E2', fg: '#B91C1C' },
     slate: { bg: '#F1F5F9', fg: '#475569' },
+    amber: { bg: '#FEF3C7', fg: '#B45309' },
+    green: { bg: '#DCFCE7', fg: '#15803D' },
   } as const;
   return (
     <View
@@ -270,5 +278,52 @@ export function MatchPrompt({ style }: { style?: object }) {
       </View>
       <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
     </TouchableOpacity>
+  );
+}
+
+
+/** Two or three tabs in one rounded track, e.g. "Colleges | Courses". */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly T[];
+  value: T;
+  onChange: (next: T) => void;
+}) {
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={{ flexDirection: 'row', backgroundColor: '#E8EEF9', borderRadius: 14, padding: 4 }}
+    >
+      {options.map((o) => {
+        const active = o === value;
+        return (
+          <TouchableOpacity
+            key={o}
+            activeOpacity={0.8}
+            onPress={() => onChange(o)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            style={{
+              flex: 1,
+              height: 40,
+              borderRadius: 11,
+              justifyContent: 'center',
+              alignItems: 'center',
+              backgroundColor: active ? '#FFFFFF' : 'transparent',
+              shadowColor: '#0F172A',
+              shadowOffset: { width: 0, height: 1 },
+              shadowOpacity: active ? 0.1 : 0,
+              shadowRadius: 3,
+              elevation: active ? 2 : 0,
+            }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: '700', color: active ? '#1E3A8A' : '#64748B' }}>{o}</Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
   );
 }
