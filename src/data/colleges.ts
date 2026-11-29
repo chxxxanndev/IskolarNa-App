@@ -1,5 +1,13 @@
-// Sample data — replace with your backend (e.g. Firestore) when ready. Tuition figures are placeholders; confirm real amounts with each college.
+// Colleges come from the Supabase `colleges` table.
 export type CollegeType = 'Public' | 'Private';
+
+/** An academic college inside a school, e.g. "College of Computing Studies" (CCS), with its programs by name. */
+export type CollegeUnit = {
+  id: string;
+  name: string;
+  short: string;
+  programs: string[];
+};
 
 export type College = {
   id: string;
@@ -10,56 +18,15 @@ export type College = {
   /** Estimated tuition per semester in pesos. 0 = free tuition. */
   tuition: number;
   about: string;
+  /** Every program the school offers (names), whether or not it is placed in an academic college. */
   programs: string[];
+  /** The school's academic colleges, A to Z. Empty until an admin adds some. */
+  units: CollegeUnit[];
   /** Photo of the school or campus (link), if an admin uploaded one. */
   imageUrl?: string;
 };
 
-export const COLLEGES: College[] = [
-  {
-    id: '1',
-    name: 'Jose Rizal Memorial State University',
-    short: 'JRMSU',
-    city: 'Dapitan',
-    type: 'Public',
-    tuition: 0,
-    about:
-      'A state university serving Zamboanga del Norte with programs in computing, education, engineering, and the sciences.',
-    programs: ['BS Information Technology', 'BS Computer Science', 'BS Education', 'BS Engineering'],
-  },
-  {
-    id: '2',
-    name: 'Andres Bonifacio College',
-    short: 'ABC',
-    city: 'Dipolog',
-    type: 'Private',
-    tuition: 12000,
-    about:
-      'A private college in Dipolog offering a mix of business, education, and technical programs.',
-    programs: ['BS Business Administration', 'BS Education', 'BS Information Technology'],
-  },
-  {
-    id: '3',
-    name: "Saint Vincent's College",
-    short: 'SVC',
-    city: 'Dipolog',
-    type: 'Private',
-    tuition: 15000,
-    about:
-      'A private college in Dipolog with programs in education, business, and the liberal arts.',
-    programs: ['BS Education', 'BS Accountancy', 'BA Communication', 'BS Criminology'],
-  },
-  {
-    id: '4',
-    name: 'Dipolog Medical Center College Foundation',
-    short: 'DMCCFI',
-    city: 'Dipolog',
-    type: 'Private',
-    tuition: 14000,
-    about:
-      'A private college focused on health and allied-health programs, linked to a medical center.',
-    programs: ['BS Nursing', 'BS Medical Technology', 'BS Midwifery'],
-  },
-];
+/** Filled from Supabase after sign-in (see context/catalog.tsx). */
+export const COLLEGES: College[] = [];
 
 export const formatTuition = (n: number) => (n <= 0 ? 'Free' : `₱${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`);

@@ -7,13 +7,14 @@ import { BulletList, Button, EmptyState, ProgressBar, Tag, card } from '@/compon
 import { PhotoTile } from '@/components/ui/photo-tile';
 import { useAppState } from '@/context/app-state';
 import { useNavScroll } from '@/context/nav-visibility';
-import { SCHOLARSHIPS } from '@/data/scholarships';
+import { useCatalog } from '@/hooks/use-catalog';
 
 export default function ScholarshipDetail() {
   const nav = useNavScroll();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { savedScholarships, toggleScholarship, prepared, toggleRequirement, reminders, toggleReminder } = useAppState();
-  const s = SCHOLARSHIPS.find((x) => x.id === id);
+  const { scholarships } = useCatalog();
+  const s = scholarships.find((x) => x.id === id);
 
   if (!s) {
     return <EmptyState title="Scholarship not found" message="This scholarship may have been removed." />;
@@ -22,7 +23,7 @@ export default function ScholarshipDetail() {
   const saved = savedScholarships.includes(s.id);
   const reminded = reminders.includes(s.id);
   const done = prepared[s.id] ?? [];
-  const progress = Math.round((done.length / s.requirements.length) * 100);
+  const progress = s.requirements.length ? Math.round((done.length / s.requirements.length) * 100) : 0;
   const urgent = s.daysLeft <= 7;
 
   return (
@@ -119,7 +120,7 @@ export default function ScholarshipDetail() {
         </View>
 
         <Text style={{ textAlign: 'center', color: '#94A3B8', fontSize: 11 }}>
-          Sample data. Confirm deadlines and requirements with the grantor.
+          Confirm deadlines and requirements with the grantor.
         </Text>
       </ScrollView>
     </SafeAreaView>

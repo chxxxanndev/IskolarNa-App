@@ -6,29 +6,31 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useNavScroll } from '@/context/nav-visibility';
 import { EmptyState, Tag, card } from '@/components/list-ui';
-import { COLLEGES, formatTuition } from '@/data/colleges';
+import { formatTuition, type College } from '@/data/colleges';
+import { useCatalog } from '@/hooks/use-catalog';
 
 const MAX = 3;
 
 export default function Compare() {
   const nav = useNavScroll();
   const { ids } = useLocalSearchParams<{ ids?: string }>();
+  const { colleges } = useCatalog();
   const [selected, setSelected] = useState<string[]>(
     (ids ?? '')
       .split(',')
-      .filter((id) => COLLEGES.some((c) => c.id === id))
+      .filter((id) => colleges.some((c) => c.id === id))
       .slice(0, MAX),
   );
 
   const toggle = (id: string) =>
     setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= MAX ? cur : [...cur, id]));
 
-  const chosen = COLLEGES.filter((c) => selected.includes(c.id));
+  const chosen = colleges.filter((c) => selected.includes(c.id));
   const programCount = (name: string) => chosen.filter((c) => c.programs.includes(name)).length;
   const lowestTuition = Math.min(...chosen.map((c) => c.tuition));
   const allPrograms = Array.from(new Set(chosen.flatMap((c) => c.programs)));
 
-  const Row = ({ label, render }: { label: string; render: (c: (typeof COLLEGES)[number]) => React.ReactNode }) => (
+  const Row = ({ label, render }: { label: string; render: (c: College) => React.ReactNode }) => (
     <View style={{ ...card, padding: 14, marginBottom: 12 }}>
       <Text style={{ fontSize: 11, fontWeight: '700', color: '#64748B', textTransform: 'uppercase', marginBottom: 10 }}>
         {label}
@@ -50,7 +52,7 @@ export default function Compare() {
           Pick 2 or 3 colleges ({selected.length}/{MAX} selected).
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
-          {COLLEGES.map((c) => {
+          {colleges.map((c) => {
             const on = selected.includes(c.id);
             return (
               <TouchableOpacity

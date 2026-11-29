@@ -1,7 +1,7 @@
 import { supabase } from "@/api/client";
 import { friendlyError, type ApiResult } from "@/api/errors";
 import { uploadImage } from "@/api/images";
-import type { College } from "@/data/colleges";
+import type { College, CollegeUnit } from "@/data/colleges";
 import type { Course } from "@/data/courses";
 import type { RiasecCode } from "@/data/riasec";
 import type { Scholarship } from "@/data/scholarships";
@@ -65,8 +65,10 @@ export async function deleteCourse(id: string): Promise<ApiResult<null>> {
 // Colleges. The programs a college offers live in the `college_programs` link table; here they
 // are turned back into a list of course names so the screens keep reading `college.programs`.
 // ---------------------------------------------------------------------------------------------
-const COLLEGE_COLUMNS =
-  "id, name, short, city, type, tuition, about, image_url, college_programs(courses(name))";
+const COLLEGE_BASE = "id, name, short, city, type, tuition, about, image_url";
+const COLLEGE_COLUMNS = `${COLLEGE_BASE}, college_units(id, name, short), college_programs(unit_id, courses(name))`;
+// Used when the college_units table has not been created yet (supabase/college-units.sql).
+const COLLEGE_COLUMNS_LEGACY = `${COLLEGE_BASE}, college_programs(courses(name))`;
 
 type CollegeRow = {
   id: string;
@@ -77,14 +79,29 @@ type CollegeRow = {
   tuition: number;
   about: string | null;
   image_url: string | null;
-  college_programs: { courses: { name: string } | null }[] | null;
+  college_units?: { id: string; name: string; short: string | null }[] | null;
+  college_programs: { unit_id?: string | null; courses: { name: string } | null }[] | null;
 };
 
 function toCollege(row: CollegeRow): College {
-  const programs = (row.college_programs ?? [])
-    .map((link) => link.courses?.name)
+  const links = row.college_programs ?? [];
+  const nameOf = (link: (typeof links)[number]) => link.courses?.name;
+  const programs = links
+    .map(nameOf)
     .filter((name): name is string => !!name)
     .sort();
+  const units: CollegeUnit[] = (row.college_units ?? [])
+    .map((u) => ({
+      id: u.id,
+      name: u.name,
+      short: u.short ?? "",
+      programs: links
+        .filter((link) => link.unit_id === u.id)
+        .map(nameOf)
+        .filter((name): name is string => !!name)
+        .sort(),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
   return {
     id: row.id,
     name: row.name,
@@ -94,6 +111,7 @@ function toCollege(row: CollegeRow): College {
     tuition: row.tuition,
     about: row.about ?? "",
     programs,
+    units,
     imageUrl: row.image_url ?? "",
   };
 }
@@ -136,19 +154,31 @@ async function savePicture(table: "colleges" | "scholarships", id: string, picke
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Every college with the courses it offers, A to Z. */
+/**
+ * Reads colleges (one, or all) with their academic colleges and programs. If the college_units table
+ * does not exist yet, falls back to the old query so the app keeps working before the SQL is run.
+ */
+async function selectColleges(id?: string): Promise<ApiResult<CollegeRow[]>> {
+  const run = (columns: string) => {
+    const base = supabase.from("colleges").select(columns);
+    return (id ? base.eq("id", id) : base).order("name");
+  };
+  let res = await run(COLLEGE_COLUMNS);
+  if (res.error) res = await run(COLLEGE_COLUMNS_LEGACY);
+  if (res.error) return { data: null, error: friendlyError(res.error.message) };
+  return { data: res.data as unknown as CollegeRow[], error: null };
+}
+
+/** Every college with its academic colleges and programs, A to Z. */
 export async function fetchColleges(): Promise<ApiResult<College[]>> {
-  const { data, error } = await supabase
-    .from("colleges")
-    .select(COLLEGE_COLUMNS)
-    .order("name");
-  if (error) return { data: null, error: friendlyError(error.message) };
-  return { data: (data as unknown as CollegeRow[]).map(toCollege), error: null };
+  const result = await selectColleges();
+  if (result.error !== null) return result;
+  return { data: result.data.map(toCollege), error: null };
 }
 
 /**
  * Adds the college, or updates it when its id is already in the database (new colleges get their
- * id from the database). Then makes the offered programs match `college.programs` (course names).
+ * id from the database). Its programs are managed per academic college (see saveCollegeUnit).
  */
 export async function saveCollege(college: College, picked?: PickedImage): Promise<ApiResult<College>> {
   const fields = {
@@ -168,20 +198,61 @@ export async function saveCollege(college: College, picked?: PickedImage): Promi
   if (saved.error) return { data: null, error: friendlyError(saved.error.message) };
   const collegeId = (saved.data as { id: string }).id;
 
-  const linkError = await syncCourseLinks("college_programs", "college_id", collegeId, college.programs);
-  if (linkError) return { data: null, error: linkError };
   if (picked) {
     const pictureError = await savePicture("colleges", collegeId, picked);
     if (pictureError) return { data: null, error: pictureError };
   }
 
-  const fresh = await supabase
-    .from("colleges")
-    .select(COLLEGE_COLUMNS)
-    .eq("id", collegeId)
+  const fresh = await selectColleges(collegeId);
+  if (fresh.error !== null) return fresh;
+  if (!fresh.data[0]) return { data: null, error: "Could not reload the college after saving." };
+  return { data: toCollege(fresh.data[0]), error: null };
+}
+
+/**
+ * Adds an academic college to a school (or updates it when its id is already in the database) and makes
+ * the programs placed in it match `unit.programs` (course names). A program belongs to one academic
+ * college per school, so ticking one that sits in another moves it here; unticking one removes it
+ * from the school's programs.
+ */
+export async function saveCollegeUnit(collegeId: string, unit: CollegeUnit): Promise<ApiResult<null>> {
+  const fields = { college_id: collegeId, name: unit.name, short: unit.short.trim() || null };
+  const saved = await supabase
+    .from("college_units")
+    .upsert((UUID.test(unit.id) ? { id: unit.id, ...fields } : fields) as Record<string, unknown>)
+    .select("id")
     .single();
-  if (fresh.error) return { data: null, error: friendlyError(fresh.error.message) };
-  return { data: toCollege(fresh.data as unknown as CollegeRow), error: null };
+  if (saved.error) return { data: null, error: friendlyError(saved.error.message) };
+  const unitId = (saved.data as { id: string }).id;
+
+  let courseIds: string[] = [];
+  if (unit.programs.length > 0) {
+    const courses = await supabase.from("courses").select("id").in("name", unit.programs);
+    if (courses.error) return { data: null, error: friendlyError(courses.error.message) };
+    courseIds = (courses.data as { id: string }[]).map((c) => c.id);
+  }
+
+  if (courseIds.length > 0) {
+    const added = await supabase
+      .from("college_programs")
+      .upsert(courseIds.map((course_id) => ({ college_id: collegeId, course_id, unit_id: unitId })), {
+        onConflict: "college_id,course_id",
+      });
+    if (added.error) return { data: null, error: friendlyError(added.error.message) };
+  }
+  const prune = supabase.from("college_programs").delete().eq("unit_id", unitId);
+  const pruned = courseIds.length
+    ? await prune.not("course_id", "in", `(${courseIds.map((id) => `"${id}"`).join(",")})`)
+    : await prune;
+  if (pruned.error) return { data: null, error: friendlyError(pruned.error.message) };
+  return { data: null, error: null };
+}
+
+/** Removes an academic college. Its programs stay offered by the school, just not placed in any college. */
+export async function deleteCollegeUnit(id: string): Promise<ApiResult<null>> {
+  const { error } = await supabase.from("college_units").delete().eq("id", id);
+  if (error) return { data: null, error: friendlyError(error.message) };
+  return { data: null, error: null };
 }
 
 export async function deleteCollege(id: string): Promise<ApiResult<null>> {

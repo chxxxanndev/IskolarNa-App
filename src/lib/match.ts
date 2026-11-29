@@ -40,14 +40,20 @@ export function analyzeInterests(text: string): MatchResult | null {
   return { profile, courses: rankCourses(profile, (code) => hits[code] > 0) };
 }
 
+/** How well a course fits an interest profile, 0 to 100 (the course's strongest interest types count most). */
+export function courseFit(course: Course, profile: RiasecScore[]): number {
+  const scoreOf = (code: RiasecCode) => profile.find((p) => p.code === code)?.score ?? 0;
+  const used = course.codes.slice(0, WEIGHTS.length);
+  if (used.length === 0) return 0;
+  const weightSum = used.reduce((sum, _, i) => sum + WEIGHTS[i], 0);
+  return Math.round(used.reduce((sum, code, i) => sum + scoreOf(code) * WEIGHTS[i], 0) / weightSum);
+}
+
 /** Best 4 courses for an interest profile. `isReason` marks which interest types to credit in the result. */
 function rankCourses(profile: RiasecScore[], isReason: (code: RiasecCode) => boolean): CourseMatch[] {
-  const scoreOf = (code: RiasecCode) => profile.find((p) => p.code === code)!.score;
   return COURSES.map((course) => {
     const used = course.codes.slice(0, WEIGHTS.length);
-    const weightSum = used.reduce((sum, _, i) => sum + WEIGHTS[i], 0);
-    const raw = used.reduce((sum, code, i) => sum + scoreOf(code) * WEIGHTS[i], 0) / weightSum;
-    return { course, percent: Math.round(raw), reasons: used.filter(isReason) };
+    return { course, percent: courseFit(course, profile), reasons: used.filter(isReason) };
   })
     .sort((a, b) => b.percent - a.percent)
     .slice(0, 4);

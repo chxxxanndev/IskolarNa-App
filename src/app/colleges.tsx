@@ -8,7 +8,8 @@ import { EmptyState, FilterChips, SaveButton, SearchBar, Tag, card } from '@/com
 import { PhotoTile } from '@/components/ui/photo-tile';
 import { useAppState } from '@/context/app-state';
 import { useNavScroll } from '@/context/nav-visibility';
-import { COLLEGES, type College } from '@/data/colleges';
+import { type College } from '@/data/colleges';
+import { useCatalog } from '@/hooks/use-catalog';
 
 const FILTERS = ['All', 'Public', 'Private', 'Saved'] as const;
 type Filter = (typeof FILTERS)[number];
@@ -18,10 +19,11 @@ export default function Colleges() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('All');
   const { savedColleges, toggleCollege } = useAppState();
+  const { colleges } = useCatalog();
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return COLLEGES.filter((c) => {
+    return colleges.filter((c) => {
       if (filter === 'Public' || filter === 'Private') {
         if (c.type !== filter) return false;
       }
@@ -34,7 +36,7 @@ export default function Colleges() {
         c.programs.some((p) => p.toLowerCase().includes(q))
       );
     });
-  }, [query, filter, savedColleges]);
+  }, [colleges, query, filter, savedColleges]);
 
   const renderItem = ({ item }: { item: College }) => {
     return (
@@ -104,7 +106,7 @@ export default function Colleges() {
         }
         ListFooterComponent={
           <Text style={{ textAlign: 'center', color: '#94A3B8', fontSize: 11, marginTop: 10 }}>
-            Sample data. Confirm programs and admissions with each school.
+            Confirm programs and admissions with each school.
           </Text>
         }
       />

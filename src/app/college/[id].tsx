@@ -3,31 +3,30 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CollegePrograms } from '@/components/college-programs';
 import { Button, card, EmptyState, Tag } from '@/components/list-ui';
 import { useAppState } from '@/context/app-state';
 import { useNavScroll } from '@/context/nav-visibility';
-import { COLLEGES } from '@/data/colleges';
-import { courseForProgram } from '@/data/courses';
-import { RIASEC_META } from '@/data/riasec';
-import { SCHOLARSHIPS } from '@/data/scholarships';
+import { useCatalog } from '@/hooks/use-catalog';
 
 export default function CollegeDetail() {
   const nav = useNavScroll();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { savedColleges, toggleCollege } = useAppState();
-  const college = COLLEGES.find((c) => c.id === id);
+  const catalog = useCatalog();
+  const college = catalog.colleges.find((c) => c.id === id);
 
   if (!college) {
     return <EmptyState title="College not found" message="This college may have been removed." />;
   }
 
   const saved = savedColleges.includes(college.id);
-  const scholarships = [...SCHOLARSHIPS].sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 2);
+  const scholarships = [...catalog.scholarships].sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 2);
 
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: '#F8FAFF' }}>
       <Stack.Screen options={{ title: college.short }} />
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: nav.bottomPad, gap: 16 }} {...nav.scrollProps} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: nav.bottomPad, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center' }} {...nav.scrollProps} showsVerticalScrollIndicator={false}>
         <View style={{ ...card, alignItems: 'center', paddingVertical: 24 }}>
           {college.imageUrl ? (
             <Image
@@ -82,34 +81,7 @@ export default function CollegeDetail() {
           <Text style={{ fontSize: 13, color: '#475569', lineHeight: 20 }}>{college.about}</Text>
         </View>
 
-        <View style={card}>
-          <Text style={{ fontSize: 15, fontWeight: '700', color: '#0F172A', marginBottom: 12 }}>Programs offered</Text>
-          {college.programs.map((p, i) => {
-            const course = courseForProgram(p);
-            return (
-              <View
-                key={p}
-                style={{
-                  paddingVertical: 12,
-                  borderTopWidth: i === 0 ? 0 : 1,
-                  borderTopColor: '#EEF2F7',
-                }}
-              >
-                <Text style={{ fontSize: 14, fontWeight: '600', color: '#0F172A' }}>{p}</Text>
-                {course && (
-                  <>
-                    <Text style={{ fontSize: 12, color: '#64748B', marginTop: 3, lineHeight: 17 }}>{course.about}</Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                      {course.codes.slice(0, 2).map((code) => (
-                        <Tag key={code} label={RIASEC_META[code].label} />
-                      ))}
-                    </View>
-                  </>
-                )}
-              </View>
-            );
-          })}
-        </View>
+        <CollegePrograms college={college} />
 
         <View style={card}>
           <Text style={{ fontSize: 15, fontWeight: '700', color: '#0F172A', marginBottom: 4 }}>Scholarships to explore</Text>
@@ -137,7 +109,7 @@ export default function CollegeDetail() {
         </View>
 
         <Text style={{ textAlign: 'center', color: '#94A3B8', fontSize: 11 }}>
-          Sample data. Confirm programs and admissions with the school.
+          Confirm programs and admissions with the school.
         </Text>
       </ScrollView>
     </SafeAreaView>

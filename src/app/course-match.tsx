@@ -9,12 +9,14 @@ import { useAppState } from '@/context/app-state';
 import { useNavScroll } from '@/context/nav-visibility';
 import { collegesOffering } from '@/data/courses';
 import { RIASEC_META } from '@/data/riasec';
+import { useCatalog } from '@/hooks/use-catalog';
 import { InterestQuiz } from '@/features/course-match/interest-quiz';
 import { analyzeInterests, INTEREST_SUGGESTIONS, type MatchResult } from '@/lib/match';
 
 export default function CourseMatch() {
   const nav = useNavScroll();
   const { setProfile } = useAppState();
+  useCatalog(); // re-render when the course and college lists finish loading
   const [text, setText] = useState('');
   const [result, setResult] = useState<MatchResult | null>(null);
   const [submitted, setSubmitted] = useState(false);

@@ -7,8 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavScroll } from '@/context/nav-visibility';
 import { EmptyState, FilterChips, SaveButton, Tag, card } from '@/components/list-ui';
 import { useAppState } from '@/context/app-state';
-import { COLLEGES } from '@/data/colleges';
-import { SCHOLARSHIPS } from '@/data/scholarships';
+import { useCatalog } from '@/hooks/use-catalog';
 
 const TABS = ['Colleges', 'Scholarships'] as const;
 type Tab = (typeof TABS)[number];
@@ -18,8 +17,9 @@ export default function Saved() {
   const [tab, setTab] = useState<Tab>('Colleges');
   const { savedColleges, savedScholarships, toggleCollege, toggleScholarship } = useAppState();
 
-  const colleges = COLLEGES.filter((c) => savedColleges.includes(c.id));
-  const scholarships = SCHOLARSHIPS.filter((s) => savedScholarships.includes(s.id)).sort((a, b) => a.daysLeft - b.daysLeft);
+  const catalog = useCatalog();
+  const colleges = catalog.colleges.filter((c) => savedColleges.includes(c.id));
+  const scholarships = catalog.scholarships.filter((s) => savedScholarships.includes(s.id)).sort((a, b) => a.daysLeft - b.daysLeft);
 
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: '#F8FAFF' }}>

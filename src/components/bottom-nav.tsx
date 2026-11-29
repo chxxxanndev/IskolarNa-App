@@ -63,7 +63,7 @@ const ITEMS: NavItem[] = [
 ];
 
 // Signed-in screens that don't have their own tab (reached from the Home header) still show the bar.
-const NO_TAB_BUT_SHOW_BAR = ["/saved", "/course-match"];
+const NO_TAB_BUT_SHOW_BAR = ["/saved", "/course-match", "/course"];
 
 const matches = (pathname: string, prefixes: string[]) =>
   prefixes.some((m) => pathname === m || pathname.startsWith(`${m}/`));

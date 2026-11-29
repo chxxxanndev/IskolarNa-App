@@ -39,6 +39,7 @@ export default function RootLayout() {
           <Stack.Screen name="compare" options={withTitle('Compare colleges')} />
           <Stack.Screen name="profile" options={withTitle('My profile')} />
           <Stack.Screen name="saved" options={withTitle('Saved')} />
+          <Stack.Screen name="course/[id]" options={withTitle('Course')} />
           <Stack.Screen name="college/[id]" options={withTitle('College')} />
           <Stack.Screen name="scholarship/[id]" options={withTitle('Scholarship')} />
         </Stack>

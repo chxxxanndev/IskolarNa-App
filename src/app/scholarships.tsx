@@ -8,7 +8,8 @@ import { EmptyState, FilterChips, SaveButton, SearchBar, Tag, card } from '@/com
 import { PhotoTile } from '@/components/ui/photo-tile';
 import { useAppState } from '@/context/app-state';
 import { useNavScroll } from '@/context/nav-visibility';
-import { SCHOLARSHIPS, type Scholarship } from '@/data/scholarships';
+import { type Scholarship } from '@/data/scholarships';
+import { useCatalog } from '@/hooks/use-catalog';
 
 const FILTERS = ['All', 'Closing soon', 'National', 'Local', 'Saved'] as const;
 type Filter = (typeof FILTERS)[number];
@@ -21,10 +22,11 @@ export default function Scholarships() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('All');
   const { savedScholarships, toggleScholarship } = useAppState();
+  const { scholarships } = useCatalog();
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return SCHOLARSHIPS.filter((s) => {
+    return scholarships.filter((s) => {
       if (filter === 'National' || filter === 'Local') {
         if (s.level !== filter) return false;
       }
@@ -37,7 +39,7 @@ export default function Scholarships() {
         s.benefit.toLowerCase().includes(q)
       );
     }).sort((a, b) => a.daysLeft - b.daysLeft);
-  }, [query, filter, savedScholarships]);
+  }, [scholarships, query, filter, savedScholarships]);
 
   const renderItem = ({ item }: { item: Scholarship }) => {
     const urgent = item.daysLeft <= URGENT_DAYS;
@@ -102,7 +104,7 @@ export default function Scholarships() {
         }
         ListFooterComponent={
           <Text style={{ textAlign: 'center', color: '#94A3B8', fontSize: 11, marginTop: 10 }}>
-            Sample data. Confirm deadlines and requirements with the grantor.
+            Confirm deadlines and requirements with the grantor.
           </Text>
         }
       />

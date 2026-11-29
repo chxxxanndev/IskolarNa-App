@@ -12,10 +12,10 @@ export default function AdminStudents() {
         title="Students"
         noun="student"
         allowAdd={false}
+        allowDelete={false}
         items={students}
         fields={[
           { key: 'name', label: 'Name', kind: 'text' },
-          { key: 'email', label: 'Email', kind: 'text' },
           { key: 'level', label: 'Level', kind: 'select', options: ['Grade 11', 'Grade 12', 'Graduated'] },
           { key: 'strand', label: 'Strand', kind: 'select', options: ['STEM', 'ABM', 'HUMSS', 'GAS', 'TVL', 'Other'] },
           { key: 'municipality', label: 'Municipality', kind: 'text' },

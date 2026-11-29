@@ -8,9 +8,8 @@ import { MatchPrompt, ProgressBar, Tag, card } from "@/components/list-ui";
 import { Avatar } from "@/components/ui/avatar";
 import { useAppState } from "@/context/app-state";
 import { useNavScroll } from "@/context/nav-visibility";
-import { COLLEGES } from "@/data/colleges";
+import { useCatalog } from "@/hooks/use-catalog";
 import { topCodes } from "@/data/riasec";
-import { SCHOLARSHIPS } from "@/data/scholarships";
 
 const ACTIONS = [
   { label: "Course Match", icon: "compass-outline", route: "/course-match" },
@@ -51,8 +50,9 @@ export default function Dashboard() {
   const nav = useNavScroll();
   const { userName, avatarUrl, profile, hasMatched, savedColleges, savedScholarships } =
     useAppState();
+  const { colleges, scholarships, error: catalogError, reload } = useCatalog();
   const savedCount = savedColleges.length + savedScholarships.length;
-  const closingSoon = [...SCHOLARSHIPS]
+  const closingSoon = [...scholarships]
     .sort((a, b) => a.daysLeft - b.daysLeft)
     .slice(0, 3);
 
@@ -70,6 +70,20 @@ export default function Dashboard() {
         {...nav.scrollProps}
         showsVerticalScrollIndicator={false}
       >
+        {/* Shown when colleges / scholarships could not be loaded from Supabase */}
+        {catalogError ? (
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={reload}
+            style={{ ...card, marginBottom: 12, backgroundColor: "#FEF2F2", borderColor: "#FECACA" }}
+          >
+            <Text style={{ fontSize: 13, fontWeight: "700", color: "#B91C1C" }}>
+              Could not load the latest colleges and scholarships.
+            </Text>
+            <Text style={{ fontSize: 12, color: "#B91C1C", marginTop: 2 }}>{catalogError} Tap to try again.</Text>
+          </TouchableOpacity>
+        ) : null}
+
         {/* Header */}
         <View
           style={{
@@ -362,7 +376,7 @@ export default function Dashboard() {
             paddingBottom: 8,
           }}
         >
-          {COLLEGES.map((c) => (
+          {colleges.map((c) => (
             <TouchableOpacity
               key={c.id}
               activeOpacity={0.8}

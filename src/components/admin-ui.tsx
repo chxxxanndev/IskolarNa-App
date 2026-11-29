@@ -123,6 +123,8 @@ export function CrudScreen({
   onSave,
   onDelete,
   allowAdd = true,
+  allowDelete = true,
+  rowAction,
   picture,
 }: {
   title: string;
@@ -135,6 +137,10 @@ export function CrudScreen({
   onSave: (item: Row) => void;
   onDelete: (id: string) => void;
   allowAdd?: boolean;
+  /** Hide the trash button for rows that must not be deleted from the app. */
+  allowDelete?: boolean;
+  /** Extra content under each row (for example a button that opens a related screen). */
+  rowAction?: (item: Row) => ReactNode;
   /** Adds a photo picker to the form. The saved row gets `imageUrl` (and `imagePick` when a new photo was chosen). */
   picture?: { label: string; aspect: [number, number] };
 }) {
@@ -215,9 +221,11 @@ export function CrudScreen({
                 <TouchableOpacity onPress={() => open(item)} hitSlop={8} accessibilityLabel={`Edit ${s.title}`}>
                   <Ionicons name="create-outline" size={22} color="#2563EB" />
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => setToDelete(item)} hitSlop={8} accessibilityLabel={`Delete ${s.title}`}>
-                  <Ionicons name="trash-outline" size={22} color="#B91C1C" />
-                </TouchableOpacity>
+                {allowDelete && (
+                  <TouchableOpacity onPress={() => setToDelete(item)} hitSlop={8} accessibilityLabel={`Delete ${s.title}`}>
+                    <Ionicons name="trash-outline" size={22} color="#B91C1C" />
+                  </TouchableOpacity>
+                )}
               </View>
               {s.tags && s.tags.length > 0 && (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -226,6 +234,7 @@ export function CrudScreen({
                   ))}
                 </View>
               )}
+              {rowAction?.(item)}
             </View>
           );
         })
