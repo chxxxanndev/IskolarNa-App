@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { TouchableOpacity } from '@/components/ui/touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useNavScroll } from '@/context/nav-visibility';
@@ -40,7 +41,7 @@ export default function Saved() {
             colleges.map((c) => (
               <TouchableOpacity
                 key={c.id}
-                activeOpacity={0.9}
+                haptic="tick"
                 onPress={() => router.push(`/college/${c.id}`)}
                 style={{ ...card, flexDirection: 'row', alignItems: 'center', gap: 12 }}
               >
@@ -74,7 +75,7 @@ export default function Saved() {
             sortedScholarships.map((s) => (
               <TouchableOpacity
                 key={s.id}
-                activeOpacity={0.9}
+                haptic="tick"
                 onPress={() => router.push(`/scholarship/${s.id}`)}
                 style={{ ...card, flexDirection: 'row', alignItems: 'center', gap: 12 }}
               >

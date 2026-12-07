@@ -1,22 +1,8 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Animated,
-  Keyboard,
-  LayoutAnimation,
-  PanResponder,
-  Platform,
-  ScrollView,
-  type ScrollViewInstance,
-  Text,
-  TextInput,
-  type TextInputInstance,
-  TouchableOpacity,
-  View,
-  type ViewInstance,
-} from "react-native";
+import { ActivityIndicator, Animated, Keyboard, LayoutAnimation, PanResponder, Platform, ScrollView, type ScrollViewInstance, Text, TextInput, type TextInputInstance, View, type ViewInstance } from "react-native";
+import { TouchableOpacity } from "@/components/ui/touchable";
 
 import {
   routeFor,

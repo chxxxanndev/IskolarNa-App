@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { TouchableOpacity } from '@/components/ui/touchable';
 
 import { Button, EmptyState, ProgressBar, Tag } from '@/components/list-ui';
 import { useAppState } from '@/context/app-state';

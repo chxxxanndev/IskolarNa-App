@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Modal, Pressable, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { TouchableOpacity } from '@/components/ui/touchable';
 
 import {
   addDays,

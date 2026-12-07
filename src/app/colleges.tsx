@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
+import { TouchableOpacity } from '@/components/ui/touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EmptyState, FilterChips, SaveButton, SearchBar, Tag, card } from '@/components/list-ui';
+import { Reveal } from '@/components/ui/motion';
 import { PhotoTile } from '@/components/ui/photo-tile';
 import { useAppState } from '@/context/app-state';
 import { useNavScroll } from '@/context/nav-visibility';
@@ -38,10 +40,11 @@ export default function Colleges() {
     });
   }, [colleges, query, filter, savedColleges]);
 
-  const renderItem = ({ item }: { item: College }) => {
+  const renderItem = ({ item, index }: { item: College; index: number }) => {
     return (
+      <Reveal index={index}>
       <TouchableOpacity
-        activeOpacity={0.9}
+        haptic="tick"
         onPress={() => router.push(`/college/${item.id}`)}
         style={{ ...card, marginBottom: 14 }}
       >
@@ -69,6 +72,7 @@ export default function Colleges() {
         </View>
 
       </TouchableOpacity>
+      </Reveal>
     );
   };
 

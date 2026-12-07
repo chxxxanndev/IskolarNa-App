@@ -3,16 +3,8 @@ import { useState } from "react";
 
 import { Logo } from "@/components/ui/logo";
 import { useAppState, type StudentInfo } from "@/context/app-state";
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from "react-native";
+import { TouchableOpacity } from "@/components/ui/touchable";
 
 const LEVELS = ["Grade 11", "Grade 12", "Graduated"] as const;
 const STRANDS = ["STEM", "ABM", "HUMSS", "GAS", "TVL", "Other"] as const;
@@ -170,6 +162,11 @@ export default function Signup() {
             backgroundColor: "#FFFFFF",
             borderRadius: 24,
             padding: 24,
+            width: "100%",
+            maxWidth: 560,
+            alignSelf: "center",
+            borderWidth: 1,
+            borderColor: "#E1E8F1",
 
             shadowColor: "#0F172A",
             shadowOffset: {

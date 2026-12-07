@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
-import { Text, TouchableOpacity } from 'react-native';
+import { Text } from 'react-native';
+import { TouchableOpacity } from '@/components/ui/touchable';
 
 import { AdminScreen, CrudScreen } from '@/components/admin-ui';
 import { formatTuition, type College } from '@/data/colleges';

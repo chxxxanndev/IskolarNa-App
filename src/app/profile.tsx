@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, Text, View } from 'react-native';
+import { TouchableOpacity } from '@/components/ui/touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, MatchPrompt, ProgressBar, card } from '@/components/list-ui';

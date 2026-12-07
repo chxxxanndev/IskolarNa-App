@@ -1,17 +1,22 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import type React from "react";
-import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useEffect, useState } from "react";
+import { ActivityIndicator, ScrollView, Text, TextInput, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { TouchableOpacity } from '@/components/ui/touchable';
 
 export const card = {
   backgroundColor: '#FFFFFF',
-  borderRadius: 20,
+  borderRadius: 22,
   padding: 18,
-  shadowColor: '#0F172A',
-  shadowOffset: { width: 0, height: 4 },
-  shadowOpacity: 0.08,
-  shadowRadius: 15,
-  elevation: 4,
+  borderWidth: 1,
+  borderColor: '#F0EDF8',
+  shadowColor: '#30295D',
+  shadowOffset: { width: 0, height: 6 },
+  shadowOpacity: 0.07,
+  shadowRadius: 18,
+  elevation: 3,
 } as const;
 
 export function SearchBar({
@@ -75,7 +80,7 @@ export function FilterChips<T extends string>({
         return (
           <TouchableOpacity
             key={o}
-            activeOpacity={0.8}
+            haptic="tick"
             onPress={() => onChange(o)}
             style={{
               paddingHorizontal: 16,
@@ -147,33 +152,41 @@ export function EmptyState({ title, message }: { title: string; message: string 
 }
 
 export function SaveButton({ saved, onPress }: { saved: boolean; onPress: () => void }) {
+  const pop = useSharedValue(1);
+  // Little bounce each time the state flips, so saving feels acknowledged.
+  useEffect(() => {
+    pop.value = withSequence(withTiming(0.7, { duration: 70 }), withSpring(1, { damping: 7, stiffness: 320 }));
+  }, [saved, pop]);
+  const iconStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
   return (
     <TouchableOpacity
       onPress={onPress}
-      hitSlop={10}
+      haptic="tap"
+      hitSlop={12}
       accessibilityRole="button"
       accessibilityLabel={saved ? 'Remove from saved' : 'Save'}
     >
-      <Ionicons
-        name={saved ? 'bookmark' : 'bookmark-outline'}
-        size={22}
-        color={saved ? '#2563EB' : '#94A3B8'}
-      />
+      <Animated.View style={iconStyle}>
+        <Ionicons
+          name={saved ? 'bookmark' : 'bookmark-outline'}
+          size={22}
+          color={saved ? '#513BC6' : '#94A3B8'}
+        />
+      </Animated.View>
     </TouchableOpacity>
   );
 }
 
 export function ProgressBar({ value, color = '#2563EB' }: { value: number; color?: string }) {
+  const pct = Math.max(0, Math.min(100, value));
+  const fill = useSharedValue(0);
+  useEffect(() => {
+    fill.value = withTiming(pct, { duration: 700 });
+  }, [pct, fill]);
+  const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value}%` }));
   return (
-    <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: '#E2E8F0' }}>
-      <View
-        style={{
-          width: `${Math.max(0, Math.min(100, value))}%`,
-          height: 8,
-          borderRadius: 4,
-          backgroundColor: color,
-        }}
-      />
+    <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: '#E2E8F0', overflow: 'hidden' }}>
+      <Animated.View style={[{ height: 8, borderRadius: 4, backgroundColor: color }, fillStyle]} />
     </View>
   );
 }
@@ -203,13 +216,13 @@ export function Button({
   }[variant];
   return (
     <TouchableOpacity
-      activeOpacity={0.8}
+      haptic="tap"
       disabled={disabled || loading}
       onPress={onPress}
       style={{
         flex: flex ? 1 : undefined,
-        height: 50,
-        borderRadius: 14,
+        height: 52,
+        borderRadius: 16,
         backgroundColor: styles.bg,
         borderWidth: 1,
         borderColor: styles.border,
@@ -256,19 +269,20 @@ export function MatchPrompt({ style }: { style?: object }) {
       activeOpacity={0.85}
       onPress={() => router.push('/course-match')}
       accessibilityLabel="Complete your interest profile"
-      style={[{ ...card, flexDirection: 'row', alignItems: 'center', gap: 14 }, style]}
+      accessibilityRole="button"
+      style={[{ ...card, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#F0EDFF', borderColor: '#E2DBFF' }, style]}
     >
       <View
         style={{
           width: 48,
           height: 48,
           borderRadius: 14,
-          backgroundColor: '#EFF6FF',
+          backgroundColor: '#FFFFFF',
           justifyContent: 'center',
           alignItems: 'center',
         }}
       >
-        <Ionicons name="compass-outline" size={24} color="#2563EB" />
+        <Ionicons name="compass-outline" size={24} color="#513BC6" />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 15, fontWeight: '800', color: '#0F172A' }}>Complete your interest profile</Text>
@@ -282,7 +296,7 @@ export function MatchPrompt({ style }: { style?: object }) {
 }
 
 
-/** Two or three tabs in one rounded track, e.g. "Colleges | Courses". */
+/** Two or three tabs in one rounded track, e.g. "Colleges | Courses". The white thumb slides between them. */
 export function Segmented<T extends string>({
   options,
   value,
@@ -292,33 +306,55 @@ export function Segmented<T extends string>({
   value: T;
   onChange: (next: T) => void;
 }) {
+  const [trackWidth, setTrackWidth] = useState(0);
+  const PAD = 4;
+  const thumbWidth = trackWidth > 0 ? (trackWidth - PAD * 2) / options.length : 0;
+  const index = Math.max(0, options.indexOf(value));
+  const x = useSharedValue(0);
+  useEffect(() => {
+    x.value = withSpring(index * thumbWidth, { damping: 20, stiffness: 260, mass: 0.7 });
+  }, [index, thumbWidth, x]);
+  const thumbStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+
   return (
     <View
       accessibilityRole="tablist"
-      style={{ flexDirection: 'row', backgroundColor: '#E8EEF9', borderRadius: 14, padding: 4 }}
+      onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
+      style={{ flexDirection: 'row', backgroundColor: '#E8EEF9', borderRadius: 16, padding: PAD }}
     >
+      {thumbWidth > 0 && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            {
+              position: 'absolute',
+              top: PAD,
+              left: PAD,
+              width: thumbWidth,
+              height: 40,
+              borderRadius: 12,
+              backgroundColor: '#FFFFFF',
+              shadowColor: '#0F172A',
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.12,
+              shadowRadius: 5,
+              elevation: 2,
+            },
+            thumbStyle,
+          ]}
+        />
+      )}
       {options.map((o) => {
         const active = o === value;
         return (
           <TouchableOpacity
             key={o}
-            activeOpacity={0.8}
+            haptic="tick"
+            pressedScale={0.98}
             onPress={() => onChange(o)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            style={{
-              flex: 1,
-              height: 40,
-              borderRadius: 11,
-              justifyContent: 'center',
-              alignItems: 'center',
-              backgroundColor: active ? '#FFFFFF' : 'transparent',
-              shadowColor: '#0F172A',
-              shadowOffset: { width: 0, height: 1 },
-              shadowOpacity: active ? 0.1 : 0,
-              shadowRadius: 3,
-              elevation: active ? 2 : 0,
-            }}
+            style={{ flex: 1, height: 40, justifyContent: 'center', alignItems: 'center' }}
           >
             <Text style={{ fontSize: 14, fontWeight: '700', color: active ? '#1E3A8A' : '#64748B' }}>{o}</Text>
           </TouchableOpacity>

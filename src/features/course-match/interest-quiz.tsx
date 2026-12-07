@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { TouchableOpacity } from '@/components/ui/touchable';
 
 import { Button, ProgressBar, card } from '@/components/list-ui';
 import { ANSWER_LABELS, QUESTIONS } from '@/data/questions';

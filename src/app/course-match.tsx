@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
+import { TouchableOpacity } from '@/components/ui/touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, card, ProgressBar, Tag } from '@/components/list-ui';
@@ -9,8 +10,8 @@ import { useAppState } from '@/context/app-state';
 import { useNavScroll } from '@/context/nav-visibility';
 import { collegesOffering } from '@/data/courses';
 import { RIASEC_META } from '@/data/riasec';
-import { useCatalog } from '@/hooks/use-catalog';
 import { InterestQuiz } from '@/features/course-match/interest-quiz';
+import { useCatalog } from '@/hooks/use-catalog';
 import { analyzeInterests, INTEREST_SUGGESTIONS, type MatchResult } from '@/lib/match';
 
 export default function CourseMatch() {

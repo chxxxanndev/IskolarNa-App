@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Animated, Keyboard, Platform, Text, TouchableOpacity } from 'react-native';
+import { Animated, Keyboard, Platform, Text } from 'react-native';
+import { TouchableOpacity } from '@/components/ui/touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useNavVisibility } from '@/context/nav-visibility';

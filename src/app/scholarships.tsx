@@ -1,11 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
+import { TouchableOpacity } from '@/components/ui/touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DeadlineTag } from '@/components/deadline-tag';
 import { EmptyState, FilterChips, SaveButton, SearchBar, Tag, card } from '@/components/list-ui';
+import { Reveal } from '@/components/ui/motion';
 import { PhotoTile } from '@/components/ui/photo-tile';
 import { useAppState } from '@/context/app-state';
 import { useNavScroll } from '@/context/nav-visibility';
@@ -51,11 +53,12 @@ export default function Scholarships() {
     return sortByDeadline(matching, today);
   }, [scholarships, query, filter, savedScholarships, today]);
 
-  const renderItem = ({ item }: { item: Scholarship }) => {
+  const renderItem = ({ item, index }: { item: Scholarship; index: number }) => {
     const info = deadlineInfo(item.deadline, today);
     return (
+      <Reveal index={index}>
       <TouchableOpacity
-        activeOpacity={0.9}
+        haptic="tick"
         onPress={() => router.push(`/scholarship/${item.id}`)}
         accessibilityRole="button"
         accessibilityLabel={`${item.name}. ${info.isOpen ? info.long : 'Applications closed'}.`}
@@ -98,6 +101,7 @@ export default function Scholarships() {
           </View>
         )}
       </TouchableOpacity>
+      </Reveal>
     );
   };
 
